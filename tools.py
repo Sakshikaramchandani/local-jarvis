@@ -80,3 +80,80 @@ def send_whatsapp(contact: str, message: str) -> str:
 
 
 TOOLS.update({"open_youtube": open_youtube, "send_whatsapp": send_whatsapp})
+import subprocess
+from pathlib import Path
+
+
+def list_files(folder: str) -> str:
+    """List files and folders inside a given folder.
+
+    Args:
+        folder: full path, e.g. D:\\AI\\local-jarvis
+    """
+    p = Path(folder)
+    if not p.is_dir():
+        return f"Not found: {folder}"
+    items = [f"{'[dir] ' if x.is_dir() else ''}{x.name}" for x in p.iterdir()]
+    return "\n".join(items[:50]) or "Empty folder"
+
+
+def search_files(name: str, root: str = "D:\\") -> str:
+    """Search for files whose name contains the given text.
+
+    Args:
+        name: text to search for in the file name
+        root: folder to search under, defaults to D:
+    """
+    matches = []
+    for p in Path(root).rglob(f"*{name}*"):
+        matches.append(str(p))
+        if len(matches) >= 20:
+            break
+    return "\n".join(matches) or "No matches found"
+
+
+def open_file(path: str) -> str:
+    """Open a file with its default app.
+
+    Args:
+        path: full file path
+    """
+    if not Path(path).is_file():
+        return f"Not found: {path}"
+    os.startfile(path)
+    return f"Opened {path}"
+
+
+def open_folder(path: str) -> str:
+    """Open a folder in File Explorer.
+
+    Args:
+        path: full folder path
+    """
+    if not Path(path).is_dir():
+        return f"Not found: {path}"
+    subprocess.run(["explorer", path])
+    return f"Opened {path}"
+
+
+def read_text_file(path: str) -> str:
+    """Read the contents of a text file (.txt, .md, .py, .json etc).
+
+    Args:
+        path: full file path
+    """
+    p = Path(path)
+    if not p.is_file():
+        return f"Not found: {path}"
+    if p.stat().st_size > 200_000:
+        return "File too large to read this way"
+    return p.read_text(encoding="utf-8", errors="ignore")[:3000]
+
+
+TOOLS.update({
+    "list_files": list_files,
+    "search_files": search_files,
+    "open_file": open_file,
+    "open_folder": open_folder,
+    "read_text_file": read_text_file,
+})
